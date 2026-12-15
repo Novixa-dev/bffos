@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 583 459" fill="none">
+  <defs>
+    <linearGradient id="field" x1="6" y1="3" x2="358" y2="425" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#102537"/>
+      <stop offset=".23" stop-color="#123c50"/>
+      <stop offset=".39" stop-color="#136a76"/>
+      <stop offset=".57" stop-color="#3a858e"/>
+      <stop offset=".76" stop-color="#86aca9"/>
+      <stop offset="1" stop-color="#d5e4d9"/>
+    </linearGradient>
+    <linearGradient id="trace" x1="10" y1="30" x2="451" y2="223" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#237c87" stop-opacity=".24"/>
+      <stop offset=".49" stop-color="#5db0a5" stop-opacity=".41"/>
+      <stop offset=".73" stop-color="#e0bd61" stop-opacity=".79"/>
+      <stop offset="1" stop-color="#d6b556" stop-opacity=".17"/>
+    </linearGradient>
+    <radialGradient id="wake">
+      <stop stop-color="#6dbac1" stop-opacity=".59"/>
+      <stop offset="1" stop-color="#8ac8c8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="sun">
+      <stop stop-color="#ffefb0" stop-opacity=".85"/>
+      <stop offset=".25" stop-color="#f4d992" stop-opacity=".58"/>
+      <stop offset="1" stop-color="#eacb79" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="spark">
+      <stop stop-color="#fffbd9"/>
+      <stop offset=".23" stop-color="#f7e79c" stop-opacity=".85"/>
+      <stop offset="1" stop-color="#f3d765" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="tiles" width="70" height="70" patternUnits="userSpaceOnUse">
+      <path d="m35 0 8 14 13 1 1 13 13 7-13 8-1 13-13 1-8 13-7-13-13-1-1-13L0 35l14-7 1-13 13-1Zm0 7 6 11 11 1 1 11 10 5-10 6-1 11-11 1-6 10-5-10-11-1-1-11-11-6 11-5 1-11 11-1Zm0 11 6 10 10 7-10 6-6 10-7-10-10-6 10-7Z" stroke="#c0caba" stroke-width=".6"/>
+    </pattern>
+    <pattern id="bottom-tiles" href="#tiles" patternTransform="scale(.68)"/>
+    <radialGradient id="fade">
+      <stop stop-color="#fff"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+    <mask id="bottom"><ellipse cx="23" cy="401" rx="121" ry="107" fill="url(#fade)"/></mask>
+    <mask id="middle"><ellipse cx="421" cy="132" rx="112" ry="81" fill="url(#fade)"/></mask>
+    <linearGradient id="gold-arc" x1="303" y1="10" x2="483" y2="173" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#d6ba6a" stop-opacity=".49"/>
+      <stop offset=".35" stop-color="#e2c775" stop-opacity=".02"/>
+      <stop offset=".67" stop-color="#d7b953" stop-opacity=".03"/>
+      <stop offset="1" stop-color="#d0ac50" stop-opacity=".66"/>
+    </linearGradient>
+    <clipPath id="field-shape">
+      <path d="M0 0h256c43 61 57 104 70 151 24 80 27 163 1 237-14 41-52 71-109 71H65C29 459 0 430 0 388Z"/>
+    </clipPath>
+  </defs>
+  <ellipse cx="312" cy="107" rx="154" ry="117" fill="url(#wake)"/>
+  <path d="M0 0h256c43 61 57 104 70 151 24 80 27 163 1 237-14 41-52 71-109 71H65C29 459 0 430 0 388Z" fill="url(#field)"/>
+  <g clip-path="url(#field-shape)">
+    <ellipse cx="231" cy="312" rx="143" ry="104" fill="url(#sun)"/>
+    <rect width="140" y="293" height="166" fill="url(#bottom-tiles)" opacity=".4" mask="url(#bottom)"/>
+    <path d="M165 56c38-26 88-30 131-22" stroke="#31858d" stroke-opacity=".56" stroke-width="2"/>
+  </g>
+  <rect x="327" y="70" width="175" height="141" fill="url(#tiles)" opacity=".66" mask="url(#middle)"/>
+  <path d="M301 239C235 335 114 334-12 271" stroke="url(#trace)" stroke-width="2"/>
+  <path d="M296-5c39 66 15 97 101 86 53-7 94 33 93 93" stroke="url(#gold-arc)" stroke-width="1.7"/>
+  <g fill="url(#spark)">
+    <circle cx="170" cy="31" r="2.5"/><circle cx="178" cy="32" r="2.9"/>
+    <circle cx="97" cy="263" r="3.2"/><circle cx="113" cy="275" r="5.3"/>
+    <circle cx="195" cy="273" r="2.6"/><circle cx="213" cy="319" r="3.6"/>
+    <circle cx="181" cy="329" r="3.8"/><circle cx="212" cy="348" r="3.2"/>
+    <circle cx="359" cy="377" r="3.3"/><circle cx="318" cy="143" r="3.1"/>
+  </g>
+</svg>
