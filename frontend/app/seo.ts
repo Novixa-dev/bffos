@@ -1,5 +1,13 @@
 import type { Metadata } from "next";
 import { homeContent } from "./content";
+import {
+  DEFAULT_LOCALE,
+  getLocaleConfig,
+  LOCALES,
+  localizePath,
+  type Locale,
+} from "./i18n/config";
+import { getDictionary } from "./i18n/dictionaries";
 
 const DEFAULT_SITE_URL = "https://bffos.novixa.dev";
 
@@ -39,6 +47,8 @@ export const siteConfig = {
     "المهرة",
     "BFFOS",
     "Charitable Fund for Outstanding Students",
+    "Yemen scholarships",
+    "Hadramout scholarships",
   ],
   sameAs: ["https://bffos.org", "https://t.me/bffos1989"],
   whatsapp: "https://wa.me/967736574020",
@@ -56,7 +66,17 @@ export function absoluteUrl(path = "/"): string {
   return `${siteConfig.url}${normalized}`;
 }
 
+export function buildLanguageAlternates(path = "/"): Record<string, string> {
+  const languages: Record<string, string> = {};
+  for (const code of LOCALES) {
+    languages[code] = absoluteUrl(localizePath(code, path));
+  }
+  languages["x-default"] = absoluteUrl(localizePath(DEFAULT_LOCALE, path));
+  return languages;
+}
+
 export type PageMetadataOptions = {
+  locale?: Locale;
   title: string;
   description: string;
   path: string;
@@ -74,6 +94,7 @@ export type PageMetadataOptions = {
 };
 
 export function buildPageMetadata({
+  locale = DEFAULT_LOCALE,
   title,
   description,
   path,
@@ -84,7 +105,13 @@ export function buildPageMetadata({
   keywords,
   absoluteTitle = false,
 }: PageMetadataOptions): Metadata {
-  const fullTitle = absoluteTitle ? title : `${title} | ${siteConfig.name}`;
+  const dict = getDictionary(locale);
+  const localeConfig = getLocaleConfig(locale);
+  const alternateOgLocales = LOCALES.filter((c) => c !== locale).map(
+    (c) => getLocaleConfig(c).ogLocale
+  );
+  const localizedPath = localizePath(locale, path);
+  const fullTitle = absoluteTitle ? title : `${title} | ${dict.brand.name}`;
   const ogImages = image
     ? [
         {
@@ -118,14 +145,16 @@ export function buildPageMetadata({
     description,
     ...(keywords?.length ? { keywords: [...siteConfig.keywords, ...keywords] } : {}),
     alternates: {
-      canonical: path,
+      canonical: absoluteUrl(localizedPath),
+      languages: buildLanguageAlternates(path),
     },
     openGraph: {
       title: fullTitle,
       description,
-      url: absoluteUrl(path),
-      siteName: siteConfig.name,
-      locale: siteConfig.locale,
+      url: absoluteUrl(localizedPath),
+      siteName: dict.brand.name,
+      locale: localeConfig.ogLocale,
+      alternateLocale: alternateOgLocales,
       type,
       images: ogImages,
       ...(type === "article" && publishedTime ? { publishedTime } : {}),
@@ -145,14 +174,15 @@ export function buildPageMetadata({
   };
 }
 
-export function organizationJsonLd() {
+export function organizationJsonLd(locale: Locale = DEFAULT_LOCALE) {
+  const dict = getDictionary(locale);
   return {
     "@context": "https://schema.org",
     "@type": "NGO",
     "@id": `${siteConfig.url}/#organization`,
-    name: siteConfig.name,
-    alternateName: [siteConfig.shortName, siteConfig.englishName, "BFFOS"],
-    url: siteConfig.url,
+    name: dict.brand.name,
+    alternateName: [siteConfig.name, siteConfig.englishName, "BFFOS"],
+    url: absoluteUrl(localizePath(locale, "/")),
     logo: {
       "@type": "ImageObject",
       url: absoluteUrl("/images/icon-512.png"),
@@ -160,11 +190,11 @@ export function organizationJsonLd() {
       height: 512,
     },
     image: absoluteUrl(siteConfig.ogImage.url),
-    description: siteConfig.description,
+    description: dict.hero.description,
     foundingDate: siteConfig.foundingDate,
     areaServed: {
       "@type": "Country",
-      name: "اليمن",
+      name: locale === "ar" ? "اليمن" : "Yemen",
     },
     address: {
       "@type": "PostalAddress",
@@ -175,23 +205,24 @@ export function organizationJsonLd() {
       {
         "@type": "ContactPoint",
         contactType: "customer support",
-        availableLanguage: ["Arabic"],
+        availableLanguage: ["Arabic", "English", "French", "Turkish", "Indonesian", "Urdu"],
         url: siteConfig.whatsapp,
       },
     ],
   };
 }
 
-export function websiteJsonLd() {
+export function websiteJsonLd(locale: Locale = DEFAULT_LOCALE) {
+  const dict = getDictionary(locale);
   return {
     "@context": "https://schema.org",
     "@type": "WebSite",
     "@id": `${siteConfig.url}/#website`,
-    name: siteConfig.name,
+    name: dict.brand.name,
     alternateName: siteConfig.englishName,
-    url: siteConfig.url,
-    description: siteConfig.description,
-    inLanguage: siteConfig.language,
+    url: absoluteUrl(localizePath(locale, "/")),
+    description: dict.hero.description,
+    inLanguage: locale,
     publisher: {
       "@id": `${siteConfig.url}/#organization`,
     },
@@ -203,7 +234,7 @@ export type BreadcrumbItem = {
   path: string;
 };
 
-export function breadcrumbJsonLd(items: BreadcrumbItem[]) {
+export function breadcrumbJsonLd(items: BreadcrumbItem[], locale: Locale = DEFAULT_LOCALE) {
   return {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
@@ -211,7 +242,7 @@ export function breadcrumbJsonLd(items: BreadcrumbItem[]) {
       "@type": "ListItem",
       position: index + 1,
       name: item.name,
-      item: absoluteUrl(item.path),
+      item: absoluteUrl(localizePath(locale, item.path)),
     })),
   };
 }
@@ -221,20 +252,23 @@ export function webPageJsonLd({
   description,
   path,
   type = "WebPage",
+  locale = DEFAULT_LOCALE,
 }: {
   title: string;
   description: string;
   path: string;
   type?: "WebPage" | "AboutPage" | "ContactPage" | "CollectionPage";
+  locale?: Locale;
 }) {
+  const url = absoluteUrl(localizePath(locale, path));
   return {
     "@context": "https://schema.org",
     "@type": type,
-    "@id": `${absoluteUrl(path)}#webpage`,
+    "@id": `${url}#webpage`,
     name: title,
     description,
-    url: absoluteUrl(path),
-    inLanguage: siteConfig.language,
+    url,
+    inLanguage: locale,
     isPartOf: {
       "@id": `${siteConfig.url}/#website`,
     },
@@ -244,16 +278,19 @@ export function webPageJsonLd({
   };
 }
 
-export function newsArticleJsonLd(article: {
-  id: string;
-  title: string;
-  description: string;
-  date: string | null;
-  organization: string;
-  badge: string;
-  image: { src: string; alt: string };
-}) {
-  const url = absoluteUrl(`/media-center/news/${article.id}`);
+export function newsArticleJsonLd(
+  article: {
+    id: string;
+    title: string;
+    description: string;
+    date: string | null;
+    organization: string;
+    badge: string;
+    image: { src: string; alt: string };
+  },
+  locale: Locale = DEFAULT_LOCALE
+) {
+  const url = absoluteUrl(localizePath(locale, `/media-center/news/${article.id}`));
   return {
     "@context": "https://schema.org",
     "@type": "NewsArticle",
@@ -262,7 +299,7 @@ export function newsArticleJsonLd(article: {
     description: article.description,
     image: [absoluteUrl(article.image.src)],
     ...(article.date ? { datePublished: article.date, dateModified: article.date } : {}),
-    inLanguage: siteConfig.language,
+    inLanguage: locale,
     articleSection: article.badge,
     author: {
       "@type": "Organization",

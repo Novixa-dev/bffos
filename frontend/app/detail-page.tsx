@@ -1,9 +1,24 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
+import { DEFAULT_LOCALE, localizePath, type Locale } from "./i18n/config";
+import { getDictionary } from "./i18n/dictionaries";
 import { SectionPage } from "./section-page";
 import styles from "./section-page.module.css";
 
-export function DetailPage({ title, description, parent, heading, image, imageCaption, facts = [], paragraphs = [], sections = [], links = [], note }: {
+export function DetailPage({
+  title,
+  description,
+  parent,
+  heading,
+  image,
+  imageCaption,
+  facts = [],
+  paragraphs = [],
+  sections = [],
+  links = [],
+  note,
+  locale = DEFAULT_LOCALE,
+}: {
   title: string;
   description: string;
   parent: { label: string; href: string };
@@ -15,9 +30,12 @@ export function DetailPage({ title, description, parent, heading, image, imageCa
   sections?: readonly { title: string; text: string }[];
   links?: readonly { label: string; href: string }[];
   note?: string;
+  locale?: Locale;
 }) {
+  const dict = getDictionary(locale);
+
   return (
-    <SectionPage title={title} parent={parent}>
+    <SectionPage title={title} parent={parent} locale={locale}>
       <section className={styles.content} aria-labelledby="detail-heading">
         <div className={`page-width page-width-aligned ${styles.detailLayout}`}>
           <article className={styles.detailArticle}>
@@ -41,7 +59,9 @@ export function DetailPage({ title, description, parent, heading, image, imageCa
               ))}
               {links.length > 0 && (
                 <ul className={styles.detailLinks}>
-                  {links.map(({ label, href }) => <li key={href}><a href={href}>{label}</a></li>)}
+                  {links.map(({ label, href }) => (
+                    <li key={href}><a href={localizePath(locale, href)}>{label}</a></li>
+                  ))}
                 </ul>
               )}
             </div>
@@ -49,7 +69,7 @@ export function DetailPage({ title, description, parent, heading, image, imageCa
           {facts.length > 0 && (
             <dl className={styles.detailFacts}>
               {facts.map(({ label, value }) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
-              {note && <div><dt>مصدر الأرقام</dt><dd className={styles.detailNote}>{note}</dd></div>}
+              {note && <div><dt>{dict.detail.figuresSource}</dt><dd className={styles.detailNote}>{note}</dd></div>}
             </dl>
           )}
         </div>

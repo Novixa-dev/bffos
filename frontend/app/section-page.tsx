@@ -1,7 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
-import { homeContent } from "./content";
+import { DEFAULT_LOCALE, localizePath, type Locale } from "./i18n/config";
+import { getDictionary } from "./i18n/dictionaries";
 import { Icon } from "./icons";
 import styles from "./section-page.module.css";
 
@@ -22,20 +23,28 @@ export type SectionContent = PageHeading & {
   related?: { title: string; description: string; label: string; href: string };
 };
 
-export function SectionPage({ title, description, image, parent, children }: Omit<PageHeading, "description"> & {
+export function SectionPage({ title, description, image, parent, locale = DEFAULT_LOCALE, children }: Omit<PageHeading, "description"> & {
   description?: string;
   parent?: { label: string; href: string };
+  locale?: Locale;
   children: ReactNode;
 }) {
+  const dict = getDictionary(locale);
+
   return (
     <main>
       <header className={`${styles.hero} ${parent ? styles.detailHero : ""}`}>
         <div className={`page-width page-width-aligned ${styles.heroInner} ${image ? styles.withImage : ""}`}>
           <div>
-            <nav className={styles.trail} aria-label="مسار الصفحة">
-              <Link href="/">{homeContent.navigation[0].label}</Link>
-              <Icon name="chevronLeft" />
-              {parent && <><Link href={parent.href}>{parent.label}</Link><Icon name="chevronLeft" /></>}
+            <nav className={styles.trail} aria-label={dict.detail.breadcrumbLabel}>
+              <Link href={localizePath(locale, "/")}>{dict.nav.home}</Link>
+              <span className="dir-icon" aria-hidden="true"><Icon name="chevronLeft" /></span>
+              {parent && (
+                <>
+                  <Link href={localizePath(locale, parent.href)}>{parent.label}</Link>
+                  <span className="dir-icon" aria-hidden="true"><Icon name="chevronLeft" /></span>
+                </>
+              )}
               <span aria-current="page">{title}</span>
             </nav>
             <h1>{title}</h1>
@@ -53,11 +62,11 @@ export function SectionPage({ title, description, image, parent, children }: Omi
   );
 }
 
-export function InformationPage({ content }: { content: SectionContent }) {
+export function InformationPage({ content, locale = DEFAULT_LOCALE }: { content: SectionContent; locale?: Locale }) {
   const { title, description, image, heading, cards, related } = content;
 
   return (
-    <SectionPage title={title} description={description} image={image}>
+    <SectionPage title={title} description={description} image={image} locale={locale}>
       <section className={styles.content} aria-labelledby="section-heading">
         <div className="page-width page-width-aligned">
           <h2 id="section-heading" className={styles.heading}>{heading}</h2>
@@ -68,8 +77,9 @@ export function InformationPage({ content }: { content: SectionContent }) {
                 <h3>{title}</h3>
                 <p>{description}</p>
                 {action && (
-                  <a className={styles.cardLink} href={action.href}>
-                    {action.label}<Icon name="arrowLeft" />
+                  <a className={styles.cardLink} href={localizePath(locale, action.href)}>
+                    {action.label}
+                    <span className="dir-icon" aria-hidden="true"><Icon name="arrowLeft" /></span>
                   </a>
                 )}
               </article>
@@ -81,7 +91,10 @@ export function InformationPage({ content }: { content: SectionContent }) {
                 <h2>{related.title}</h2>
                 <p>{related.description}</p>
               </div>
-              <Link className={styles.button} href={related.href}>{related.label}<Icon name="arrowLeft" /></Link>
+              <Link className={styles.button} href={localizePath(locale, related.href)}>
+                {related.label}
+                <span className="dir-icon" aria-hidden="true"><Icon name="arrowLeft" /></span>
+              </Link>
             </div>
           )}
         </div>

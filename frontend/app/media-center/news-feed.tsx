@@ -1,16 +1,20 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useState } from "react";
 import { newsHref } from "../detail-links";
+import { localizePath, type Locale } from "../i18n/config";
+import { getDictionary } from "../i18n/dictionaries";
+import { useLocale } from "../i18n/locale-context";
 import { Icon } from "../icons";
 import { mediaContent, type NewsCategory, type NewsItem } from "./content";
 import styles from "./media-center.module.css";
 
 type Category = "all" | NewsCategory;
-type ArticleProps = { item: NewsItem; Heading: "h2" | "h3" };
+type ArticleProps = { item: NewsItem; Heading: "h2" | "h3"; locale: Locale };
 
-function normalizeArabic(text: string) {
+function normalizeSearch(text: string) {
   return text.normalize("NFKC")
     .replace(/[إأآٱ]/g, "ا")
     .replace(/ى/g, "ي")
@@ -37,7 +41,8 @@ function PublishedDate({ date }: { date: string | null }) {
   return date ? <time className={styles.date} dateTime={date} dir="ltr">{date}</time> : null;
 }
 
-function FeaturedArticle({ item, Heading }: ArticleProps) {
+function FeaturedArticle({ item, Heading, locale }: ArticleProps) {
+  const dict = getDictionary(locale).mediaCenter;
   const title = item.title;
   return (
     <article className={`${styles.card} ${styles.featured}`} data-hover-card>
@@ -48,25 +53,28 @@ function FeaturedArticle({ item, Heading }: ArticleProps) {
         <PublishedDate date={item.date} />
         <div className={styles.featuredMeta}>
           <span className={styles.organization}><Icon name="people" />{item.organization}</span>
-          <a className={styles.readMore} href={item.href || newsHref(item.id)} aria-label={`${mediaContent.detailsLabel}، ${title}`}>
-            {mediaContent.detailsLabel}
-          </a>
+          <Link className={styles.readMore} href={item.href ? localizePath(locale, item.href) : newsHref(item.id, locale)} aria-label={`${dict.detailsLabel}, ${title}`}>
+            {dict.detailsLabel}
+          </Link>
         </div>
       </div>
     </article>
   );
 }
 
-function NewsCard({ item, Heading }: ArticleProps) {
+function NewsCard({ item, Heading, locale }: ArticleProps) {
+  const dict = getDictionary(locale).mediaCenter;
   return (
     <article className={`${styles.card} ${styles.newsCard}`} data-hover-card>
       <NewsPhoto image={item.image} />
       <div className={styles.cardBody}>
         <PublishedDate date={item.date} />
-        <Heading className={styles.articleTitle}><a href={item.href || newsHref(item.id)}>{item.title}</a></Heading>
+        <Heading className={styles.articleTitle}>
+          <Link href={item.href ? localizePath(locale, item.href) : newsHref(item.id, locale)}>{item.title}</Link>
+        </Heading>
         <ul className={styles.tags}>
           {item.categories.map((id) => (
-            <li key={id}>{mediaContent.categories.find((category) => category.id === id)?.label}</li>
+            <li key={id}>{dict.categories[id] ?? mediaContent.categories.find((category) => category.id === id)?.label}</li>
           ))}
         </ul>
       </div>
@@ -75,51 +83,53 @@ function NewsCard({ item, Heading }: ArticleProps) {
 }
 
 export function NewsFeed({ embedded }: { embedded: boolean }) {
-  const { allLabel, categories, categoryLabel, emptyLabel, filterLabel, news, searchLabel } = mediaContent;
+  const { locale } = useLocale();
+  const dict = getDictionary(locale).mediaCenter;
+  const { categories, news } = mediaContent;
   const [category, setCategory] = useState<Category>("all");
   const [query, setQuery] = useState("");
-  const words = normalizeArabic(query).split(/\s+/).filter(Boolean);
+  const words = normalizeSearch(query).split(/\s+/).filter(Boolean);
   const results = news.filter((item: NewsItem) => {
     if (category !== "all" && !item.categories.includes(category)) return false;
-    const searchable = normalizeArabic(`${item.title} ${item.description}`);
+    const searchable = normalizeSearch(`${item.title} ${item.description}`);
     return words.every((word) => searchable.includes(word));
   });
   const featured = results.find((item) => item.featured);
   const otherItems = results.filter((item) => item !== featured);
-  const tabs = [{ id: "all", label: allLabel }, ...categories] as const;
+  const tabs = [
+    { id: "all" as const, label: dict.allLabel },
+    ...categories.map(({ id, label }) => ({ id, label: dict.categories[id] ?? label })),
+  ];
   const Heading = embedded ? "h3" : "h2";
 
   return (
     <>
-      <div className={styles.tabs} role="group" aria-label={categoryLabel}>
-        {tabs.map(({ id, label }) => (
-          <button key={id} type="button" aria-pressed={id === category} onClick={() => setCategory(id)}>
-            {label}
-          </button>
-        ))}
-      </div>
-      <div className={styles.controls}>
-        <div className={styles.search} role="search">
-          <Icon name="search" />
-          <input type="search" aria-label={searchLabel} placeholder={searchLabel} value={query} onChange={(event) => setQuery(event.target.value)} />
+      <div className={styles.toolbar} data-motion="reveal" data-motion-from="left">
+        <div className={styles.tabs} role="group" aria-label={dict.categoryLabel}>
+          {tabs.map(({ id, label }) => (
+            <button key={id} type="button" aria-pressed={category === id} onClick={() => setCategory(id)}>{label}</button>
+          ))}
         </div>
-        <label className={styles.filter}>
-          <span className={styles.filterIcon}><Icon name="filter" /></span>
-          <select aria-label={filterLabel} value={category === "all" ? "" : category} onChange={(event) => setCategory((event.target.value || "all") as Category)}>
-            <option value="" disabled>{filterLabel}</option>
-            {tabs.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
-          </select>
-          <span className={styles.chevron}><Icon name="chevronDown" /></span>
-        </label>
+        <div className={styles.search}>
+          <label className={styles.field}>
+            <Icon name="search" />
+            <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={dict.searchLabel} aria-label={dict.searchLabel} />
+          </label>
+          <span className={styles.filterButton} aria-hidden="true"><Icon name="filter" /></span>
+        </div>
       </div>
-      <div data-motion="cards" data-motion-from="right">
-        {featured && <FeaturedArticle item={featured} Heading={Heading} />}
-        {otherItems.length > 0 && (
-          <div className={styles.newsGrid}>
-            {otherItems.map((item) => <NewsCard key={item.id} item={item} Heading={Heading} />)}
-          </div>
-        )}
-        {results.length === 0 && <p className={styles.empty} role="status">{emptyLabel}</p>}
+
+      <div className={styles.results} data-motion="cards" data-motion-from="bottom">
+        {results.length ? (
+          <>
+            {featured && <FeaturedArticle item={featured} Heading={Heading} locale={locale} />}
+            {otherItems.length > 0 && (
+              <div className={styles.newsGrid}>
+                {otherItems.map((item) => <NewsCard key={item.id} item={item} Heading={Heading} locale={locale} />)}
+              </div>
+            )}
+          </>
+        ) : <p className={styles.empty} role="status">{dict.emptyLabel}</p>}
       </div>
     </>
   );

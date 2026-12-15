@@ -2,15 +2,16 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { newsArchiveHref, newsHref } from "../detail-links";
-import { useEffect, useRef, useState } from "react";
+import { localizePath } from "../i18n/config";
+import { getDictionary } from "../i18n/dictionaries";
+import { useLocale } from "../i18n/locale-context";
 import { Icon } from "../icons";
 import { homeNewsContent as content, newsArchive, type Category, type HomeNewsItem } from "./content";
 import styles from "./home-news.module.css";
 
-const formatDate = new Intl.DateTimeFormat("ar-YE", { day: "numeric", month: "long", year: "numeric", numberingSystem: "latn", timeZone: "UTC" });
-
-function ArticleMeta({ item }: { item: HomeNewsItem }) {
+function ArticleMeta({ item, formatDate }: { item: HomeNewsItem; formatDate: Intl.DateTimeFormat }) {
   return (
     <div className={styles.meta}>
       <div>
@@ -23,12 +24,29 @@ function ArticleMeta({ item }: { item: HomeNewsItem }) {
 }
 
 export function HomeNews({ archive = false }: { archive?: boolean }) {
+  const { locale, dir, config } = useLocale();
+  const dict = getDictionary(locale).homeNews;
   const [category, setCategory] = useState<Category | "all">("all");
   const [navigation, setNavigation] = useState({ previous: false, next: false });
   const track = useRef<HTMLDivElement>(null);
   const news = archive ? newsArchive : content.news;
   const items = news.filter((item) => category === "all" || item.categories.includes(category));
-  const tabs = [{ id: "all", label: content.allLabel }, ...content.categories] as const;
+  const tabs = [
+    { id: "all" as const, label: dict.allLabel },
+    ...content.categories.map(({ id, label }) => ({ id, label: dict.categories[id] ?? label })),
+  ];
+
+  const formatDate = useMemo(
+    () =>
+      new Intl.DateTimeFormat(config.intlLocale, {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+        numberingSystem: "latn",
+        timeZone: "UTC",
+      }),
+    [config.intlLocale]
+  );
 
   useEffect(() => {
     const viewport = track.current;
@@ -36,7 +54,7 @@ export function HomeNews({ archive = false }: { archive?: boolean }) {
     const observer = new ResizeObserver(() => updateNavigation(viewport));
     observer.observe(viewport);
     return () => observer.disconnect();
-  }, [category]);
+  }, [category, dir]);
 
   function updateNavigation(viewport: HTMLDivElement) {
     const distance = Math.abs(viewport.scrollLeft);
@@ -46,13 +64,15 @@ export function HomeNews({ archive = false }: { archive?: boolean }) {
     });
   }
 
-  function move(direction: number) {
+  function move(step: 1 | -1) {
     const viewport = track.current;
     const first = viewport?.firstElementChild;
     if (!viewport || !first) return;
     const gap = parseFloat(getComputedStyle(viewport).columnGap) || 0;
+    const delta = (first.getBoundingClientRect().width + gap) * step;
+    const signedDelta = dir === "rtl" ? -delta : delta;
     viewport.scrollBy({
-      left: direction * (first.getBoundingClientRect().width + gap),
+      left: signedDelta,
       behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
     });
   }
@@ -61,12 +81,12 @@ export function HomeNews({ archive = false }: { archive?: boolean }) {
     <section className={styles.section} id={archive ? "news-archive" : "news"} aria-labelledby={archive ? "archive-news-title" : "home-news-title"}>
       <div className="page-width page-width-aligned">
         <header className={styles.heading} data-motion="reveal">
-          <h2 id={archive ? "archive-news-title" : "home-news-title"}>{content.title}</h2>
-          <span>{news.length} {content.countLabel}</span>
+          <h2 id={archive ? "archive-news-title" : "home-news-title"}>{dict.title}</h2>
+          <span>{news.length} {dict.countLabel}</span>
         </header>
 
         <div className={styles.toolbar} data-motion="reveal" data-motion-from="left">
-          <div className={styles.tabs} role="group" aria-label={content.categoriesLabel}>
+          <div className={styles.tabs} role="group" aria-label={dict.categoriesLabel}>
             {tabs.map(({ id, label }) => (
               <button key={id} type="button" aria-pressed={category === id} onClick={() => {
                 track.current?.scrollTo({ left: 0, behavior: "instant" });
@@ -76,9 +96,16 @@ export function HomeNews({ archive = false }: { archive?: boolean }) {
           </div>
           {!archive && (
             <div className={styles.actions}>
-              <Link className={styles.browse} href={newsArchiveHref}>{content.browseLabel}<Icon name="arrowLeft" /></Link>
-              <button type="button" aria-label={content.previousLabel} aria-controls="home-news-cards" disabled={!navigation.previous} onClick={() => move(1)}><Icon name="chevronRight" /></button>
-              <button type="button" aria-label={content.nextLabel} aria-controls="home-news-cards" disabled={!navigation.next} onClick={() => move(-1)}><Icon name="chevronLeft" /></button>
+              <Link className={styles.browse} href={newsArchiveHref(locale)}>
+                {dict.browseLabel}
+                <span className="dir-icon" aria-hidden="true"><Icon name="arrowLeft" /></span>
+              </Link>
+              <button type="button" aria-label={dict.previousLabel} aria-controls="home-news-cards" disabled={!navigation.previous} onClick={() => move(-1)}>
+                <span className="dir-icon" aria-hidden="true"><Icon name="chevronRight" /></span>
+              </button>
+              <button type="button" aria-label={dict.nextLabel} aria-controls="home-news-cards" disabled={!navigation.next} onClick={() => move(1)}>
+                <span className="dir-icon" aria-hidden="true"><Icon name="chevronLeft" /></span>
+              </button>
             </div>
           )}
         </div>
@@ -94,24 +121,29 @@ export function HomeNews({ archive = false }: { archive?: boolean }) {
                       <span className={styles.badge} data-tone={item.tone}>{item.badge}</span>
                     </div>
                     <div className={styles.body}>
-                      <ArticleMeta item={item} />
+                      <ArticleMeta item={item} formatDate={formatDate} />
                       <h3>{item.title}</h3>
                       {item.description && <p className={styles.summary}>{item.description}</p>}
                       <div className={styles.cardFooter}>
-                        <Link className={styles.details} href={item.href || newsHref(item.id)}>
-                          {content.detailsLabel}<Icon name="arrowLeft" />
+                        <Link className={styles.details} href={item.href ? localizePath(locale, item.href) : newsHref(item.id, locale)}>
+                          {dict.detailsLabel}
+                          <span className="dir-icon" aria-hidden="true"><Icon name="arrowLeft" /></span>
                         </Link>
-                        {item.minutes > 0 && <span className={styles.readTime}><Icon name="clock" />{item.minutes} {item.minutes === 2 ? "دقيقة" : "دقائق"}</span>}
+                        {item.minutes > 0 && (
+                          <span className={styles.readTime}>
+                            <Icon name="clock" />
+                            {item.minutes} {item.minutes === 2 ? dict.minuteSingular : dict.minutePlural}
+                          </span>
+                        )}
                       </div>
                     </div>
                   </article>
                 </div>
               ))}
             </div>
-          ) : <p role="status">{content.emptyLabel}</p>}
+          ) : <p role="status">{dict.emptyLabel}</p>}
         </div>
       </div>
-
     </section>
   );
 }

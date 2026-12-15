@@ -178,7 +178,8 @@ main, .hero {
 
 .hero-pattern {
   position: absolute;
-  inset: 0 0 auto auto;
+  inset-block-start: 0;
+  inset-inline-start: 0;
   width: 250px;
   height: 190px;
   z-index: -1;
@@ -187,12 +188,31 @@ main, .hero {
   mask-image: radial-gradient(ellipse at 93% 15%, #000 11%, transparent 72%);
 }
 
+:root[dir="ltr"] .hero-pattern {
+  background-position: left 26px top 15px;
+  mask-image: radial-gradient(ellipse at 7% 15%, #000 11%, transparent 72%);
+}
+
+.dir-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+:root[dir="ltr"] .dir-icon svg {
+  transform: scaleX(-1);
+}
+
 .hero-inner { display: flex; }
 
 .hero-copy {
   width: min(51%, 470px);
   padding-block-start: calc(95px + (var(--hero-height) - 459px) / 3);
   font-family: var(--font-cairo), var(--font-plex-arabic), Arial, sans-serif;
+}
+
+:root[dir="ltr"] .hero-copy {
+  font-family: var(--font-plex-latin), var(--font-cairo), Arial, sans-serif;
 }
 
 .hero-copy h1 {
@@ -236,9 +256,17 @@ main, .hero {
   position: absolute;
   z-index: -1;
   top: max(0px, calc((var(--hero-height) - 49vw * 459 / 555) / 4));
-  left: 0;
+  inset-inline-end: 0;
   width: min(49%, calc(var(--hero-height) * 555 / 459));
   aspect-ratio: 555 / 459;
+}
+
+:root[dir="ltr"] .hero-visual {
+  transform: scaleX(-1);
+}
+
+:root[dir="ltr"] .hero-photo img {
+  transform: scaleX(-1);
 }
 
 .hero-decoration {

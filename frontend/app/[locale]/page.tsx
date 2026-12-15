@@ -1,29 +1,24 @@
 import Image from "next/image";
-import type { ReactNode } from "react";
-import { homeContent } from "./content";
-import { DonationSection } from "./donations/donation-section";
-import { DonationAppeal } from "./donations/donation-appeal";
-import { Icon } from "./icons";
-import { HomeNews } from "./home-news/home-news";
-import { HomeMotion } from "./home-motion";
-import { MediaCenter } from "./media-center/media-center";
-import { WorkSections } from "./work/work-sections";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { homeContent } from "../content";
+import { DonationAppeal } from "../donations/donation-appeal";
+import { DonationSection } from "../donations/donation-section";
+import { HomeMotion } from "../home-motion";
+import { HomeNews } from "../home-news/home-news";
+import { isLocale, localizePath, type Locale } from "../i18n/config";
+import { getDictionary } from "../i18n/dictionaries";
+import { Icon } from "../icons";
+import { MediaCenter } from "../media-center/media-center";
+import { WorkSections } from "../work/work-sections";
 
-type Destination = { label: string; href: string };
+type Props = { params: Promise<{ locale: string }> };
 
-function Action({ item, className, children }: {
-  item: Destination;
-  className: string;
-  children?: ReactNode;
-}) {
-  return (
-    <a className={className} href={item.href || undefined} aria-disabled={item.href ? undefined : true} aria-label={item.label}>
-      {children ?? item.label}
-    </a>
-  );
-}
-
-export default function Home() {
+export default async function Home({ params }: Props) {
+  const { locale: rawLocale } = await params;
+  if (!isLocale(rawLocale)) notFound();
+  const locale: Locale = rawLocale;
+  const dict = getDictionary(locale);
   const { hero, statistics } = homeContent;
 
   return (
@@ -34,14 +29,16 @@ export default function Home() {
           <div className="hero-pattern" aria-hidden="true" />
           <div className="hero-inner page-width">
             <div className="hero-copy" data-motion="hero-copy">
-              <h1 id="hero-title">{hero.title.map((line) => <span key={line}>{line}</span>)}</h1>
-              <p>{hero.description}</p>
+              <h1 id="hero-title">{dict.hero.title.map((line) => <span key={line}>{line}</span>)}</h1>
+              <p>{dict.hero.description}</p>
               <div className="hero-actions">
-                <Action item={hero.programs} className="hero-button primary" />
-                <Action item={hero.stories} className="hero-button secondary">
+                <Link href={localizePath(locale, "/work")} className="hero-button primary">
+                  {dict.hero.programs}
+                </Link>
+                <Link href={localizePath(locale, "/media-center")} className="hero-button secondary">
                   <Icon name="play" />
-                  {hero.stories.label}
-                </Action>
+                  {dict.hero.stories}
+                </Link>
               </div>
             </div>
           </div>
@@ -57,9 +54,9 @@ export default function Home() {
           </div>
         </div>
 
-        <div className="stats page-width" aria-label={homeContent.statisticsLabel}>
+        <div className="stats page-width" aria-label={dict.hero.statsLabel}>
           <ul className="stats-list" data-motion="grid" data-motion-from="bottom" data-motion-count>
-            {statistics.map(({ value, label, icon }) => (
+            {statistics.map(({ value, icon }) => (
               <li className="stat" key={icon} data-hover-card>
                 <span className="stat-icon"><Icon name={icon} /></span>
                 <span className="stat-copy">
@@ -67,17 +64,17 @@ export default function Home() {
                     <span className="stat-target">{value}+</span>
                     <span aria-hidden="true" data-stat-value={value}>{value}+</span>
                   </bdi>
-                  <span className="stat-label">{label}</span>
+                  <span className="stat-label">{dict.hero.stats[icon]}</span>
                 </span>
               </li>
             ))}
           </ul>
         </div>
       </section>
-      <WorkSections embedded />
+      <WorkSections embedded locale={locale} />
       <HomeNews />
-      <MediaCenter />
-      <DonationAppeal />
+      <MediaCenter locale={locale} />
+      <DonationAppeal locale={locale} />
       <DonationSection />
     </main>
   );

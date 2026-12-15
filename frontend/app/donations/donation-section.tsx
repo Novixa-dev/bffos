@@ -3,6 +3,8 @@
 import Image from "next/image";
 import { useRef, useState, type FormEvent } from "react";
 import { homeContent } from "../content";
+import { getDictionary } from "../i18n/dictionaries";
+import { useLocale } from "../i18n/locale-context";
 import { Icon } from "../icons";
 import { donationContent as content } from "./content";
 import styles from "./donations.module.css";
@@ -11,25 +13,43 @@ type Campaign = (typeof content.campaigns)[number];
 
 const formatNumber = new Intl.NumberFormat("en-US");
 
-function Amount({ value }: { value: number }) {
+function Amount({ value, currency }: { value: number; currency: string }) {
   return (
-    <strong><bdi dir="ltr">{formatNumber.format(value)}</bdi> {content.currency}</strong>
+    <strong><bdi dir="ltr">{formatNumber.format(value)}</bdi> {currency}</strong>
   );
 }
 
-function PaymentMethods() {
+function PaymentMethods({ paymentLabel, bankTransfer }: { paymentLabel: string; bankTransfer: string }) {
   return (
-    <ul className={styles.paymentMethods} aria-label={content.quick.paymentLabel}>
-      <li className={styles.mada} aria-label="مدى"><i aria-hidden="true" /><span lang="en">mada</span></li>
+    <ul className={styles.paymentMethods} aria-label={paymentLabel}>
+      <li className={styles.mada} aria-label="mada"><i aria-hidden="true" /><span lang="en">mada</span></li>
       <li className={styles.visa} lang="en">VISA</li>
       <li className={styles.mastercard} aria-label="Mastercard"><i aria-hidden="true" /><i aria-hidden="true" /></li>
-      <li className={styles.transfer}><Icon name="landmark" /><span>{content.quick.bankTransfer}</span></li>
+      <li className={styles.transfer}><Icon name="landmark" /><span>{bankTransfer}</span></li>
     </ul>
   );
 }
 
-function CampaignCard({ campaign, onSelect }: { campaign: Campaign; onSelect: () => void }) {
-  const { title, description, image, goal, progress } = campaign;
+function CampaignCard({
+  campaign,
+  title,
+  description,
+  goalLabel,
+  remainingLabel,
+  currency,
+  actionLabel,
+  onSelect,
+}: {
+  campaign: Campaign;
+  title: string;
+  description: string;
+  goalLabel: string;
+  remainingLabel: string;
+  currency: string;
+  actionLabel: string;
+  onSelect: () => void;
+}) {
+  const { image, goal, progress } = campaign;
 
   return (
     <article className={styles.campaign} data-hover-card>
@@ -51,11 +71,11 @@ function CampaignCard({ campaign, onSelect }: { campaign: Campaign; onSelect: ()
           <progress value={progress} max={100} aria-label={title} />
         </div>
         <dl className={styles.funding}>
-          <div><dt>{content.goalLabel}</dt><dd><Amount value={goal} /></dd></div>
-          <div><dt>{content.remainingLabel}</dt><dd><Amount value={Math.round(goal * (100 - progress) / 100)} /></dd></div>
+          <div><dt>{goalLabel}</dt><dd><Amount value={goal} currency={currency} /></dd></div>
+          <div><dt>{remainingLabel}</dt><dd><Amount value={Math.round(goal * (100 - progress) / 100)} currency={currency} /></dd></div>
         </dl>
-        <button className={styles.action} type="button" onClick={onSelect} aria-label={`${content.action}، ${title}`}>
-          {content.action}
+        <button className={styles.action} type="button" onClick={onSelect} aria-label={`${actionLabel}, ${title}`}>
+          {actionLabel}
         </button>
       </div>
     </article>
@@ -63,6 +83,8 @@ function CampaignCard({ campaign, onSelect }: { campaign: Campaign; onSelect: ()
 }
 
 export function DonationSection() {
+  const { locale } = useLocale();
+  const dict = getDictionary(locale).donations;
   const [amount, setAmount] = useState<number | null>(null);
   const [destination, setDestination] = useState("");
   const [message, setMessage] = useState("");
@@ -84,7 +106,7 @@ export function DonationSection() {
 
   function submitDonation(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setMessage(amount === null ? content.quick.missingAmount : content.quick.preview);
+    setMessage(amount === null ? dict.missingAmount : dict.preview);
     if (amount === null) firstAmount.current?.focus();
   }
 
@@ -92,16 +114,16 @@ export function DonationSection() {
     <section className={styles.section} id="donations" aria-labelledby="donations-title">
       <div className={`page-width page-width-aligned ${styles.container}`}>
         <header className={styles.heading} data-motion="reveal" data-motion-from="right">
-          <h2 id="donations-title">{content.title}</h2>
-          <p>{content.description}</p>
+          <h2 id="donations-title">{dict.title}</h2>
+          <p>{dict.description}</p>
         </header>
 
         <div className={styles.layout}>
           <aside className={styles.sidebar} aria-labelledby="quick-donation-title" data-motion="reveal" data-motion-from="right">
             <form ref={formRef} className={styles.quick} onSubmit={submitDonation} data-hover-card>
-              <h3 id="quick-donation-title">{content.quick.title}</h3>
+              <h3 id="quick-donation-title">{dict.quickTitle}</h3>
               <fieldset className={styles.amounts}>
-                <legend>{content.quick.amountLabel}</legend>
+                <legend>{dict.amountLabel}</legend>
                 {content.quick.amounts.map((value, index) => (
                   <button
                     key={value}
@@ -116,31 +138,53 @@ export function DonationSection() {
               </fieldset>
 
               <label className={styles.destination}>
-                {content.quick.destinationLabel}
+                {dict.destinationLabel}
                 <span>
                   <select ref={destinationField} value={destination} onChange={(event) => { setDestination(event.target.value); setMessage(""); }}>
-                    <option value="">{content.quick.general}</option>
-                    {content.campaigns.map(({ id, title }) => <option key={id} value={id}>{title}</option>)}
+                    <option value="">{dict.general}</option>
+                    {content.campaigns.map((campaign) => (
+                      <option key={campaign.id} value={campaign.id}>
+                        {dict.campaigns[campaign.id]?.title ?? campaign.title}
+                      </option>
+                    ))}
                   </select>
                   <Icon name="chevronDown" />
                 </span>
               </label>
-              <button className={styles.action} type="submit">{content.action}</button>
-              <PaymentMethods />
-              <p className={styles.message} role="status">{message}</p>
+
+              <button className={styles.submit} type="submit">{dict.action}</button>
+              {message && <p className={styles.status} role="status">{message}</p>}
+              <PaymentMethods paymentLabel={dict.paymentLabel} bankTransfer={dict.bankTransfer} />
             </form>
 
-            <p className={styles.impact}>
-              <strong>{content.impact.label}</strong>
-              <span><bdi dir="ltr">{beneficiaryCount}+</bdi> {content.impact.beneficiaries}</span>
-              <span><bdi dir="ltr">{projectCount}+</bdi> {content.impact.projects}</span>
-            </p>
+            {beneficiaryCount && projectCount && (
+              <div className={styles.impact} aria-label={dict.impactLabel} data-hover-card>
+                <h3>{dict.impactLabel}</h3>
+                <dl>
+                  <div><dt>{dict.beneficiaries}</dt><dd><bdi dir="ltr">{beneficiaryCount}+</bdi></dd></div>
+                  <div><dt>{dict.projects}</dt><dd><bdi dir="ltr">{projectCount}+</bdi></dd></div>
+                </dl>
+              </div>
+            )}
           </aside>
 
-          <div className={styles.campaigns} data-motion="grid" data-motion-from="bottom">
-            {content.campaigns.map((campaign) => (
-              <CampaignCard key={campaign.id} campaign={campaign} onSelect={() => chooseCampaign(campaign.id)} />
-            ))}
+          <div className={styles.campaigns} data-motion="grid" data-motion-from="left">
+            {content.campaigns.map((campaign) => {
+              const t = dict.campaigns[campaign.id];
+              return (
+                <CampaignCard
+                  key={campaign.id}
+                  campaign={campaign}
+                  title={t?.title ?? campaign.title}
+                  description={t?.description ?? campaign.description}
+                  goalLabel={dict.goalLabel}
+                  remainingLabel={dict.remainingLabel}
+                  currency={dict.currency}
+                  actionLabel={dict.action}
+                  onSelect={() => chooseCampaign(campaign.id)}
+                />
+              );
+            })}
           </div>
         </div>
       </div>

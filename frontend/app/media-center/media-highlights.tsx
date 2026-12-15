@@ -1,14 +1,24 @@
 import Image from "next/image";
+import Link from "next/link";
 import { newsHref } from "../detail-links";
+import { DEFAULT_LOCALE, localizePath, type Locale } from "../i18n/config";
+import { getDictionary } from "../i18n/dictionaries";
 import { Icon } from "../icons";
 import { workContent } from "../work/content";
 import { mediaContent } from "./content";
 import { ReportFlipCard } from "./report-flip-card";
 import styles from "./media-center.module.css";
 
-export function MediaHighlights({ standalone = false }: { standalone?: boolean }) {
+export function MediaHighlights({
+  standalone = false,
+  locale = DEFAULT_LOCALE,
+}: {
+  standalone?: boolean;
+  locale?: Locale;
+}) {
   const { highlights, news } = mediaContent;
   const { events, reports } = highlights;
+  const dict = getDictionary(locale);
   const gallery = workContent.news.items.filter((item) => highlights.gallery.items.includes(item.id));
 
   return (
@@ -16,35 +26,43 @@ export function MediaHighlights({ standalone = false }: { standalone?: boolean }
       <section aria-labelledby="media-events-title" id="media-events">
         <header className={styles.highlightHeader} data-motion="reveal">
           <div className={`${styles.highlightHeading} ${styles.eventHeading}`}>
-            <h3 id="media-events-title">{events.title}</h3>
+            <h3 id="media-events-title">{dict.mediaCenter.eventsTitle}</h3>
             <span className={styles.highlightTag}>{events.latest}</span>
           </div>
-          <a className={`${styles.highlightLink} ${styles.outlinedLink}`} href={standalone ? "#media-news" : events.link.href}>
-            {events.link.label}<Icon name="arrowLeft" />
-          </a>
+          <Link
+            className={`${styles.highlightLink} ${styles.outlinedLink}`}
+            href={standalone ? "#media-news" : localizePath(locale, events.link.href)}
+          >
+            {dict.mediaCenter.viewAll}
+            <span className="dir-icon" aria-hidden="true"><Icon name="arrowLeft" /></span>
+          </Link>
         </header>
         <div className={styles.eventGrid} data-motion="grid" data-motion-from="top">
           {events.items.map(({ id, badge }) => {
             const item = news.find((entry) => entry.id === id);
             if (!item) return null;
+            const href = item.href ? localizePath(locale, item.href) : newsHref(item.id, locale);
             return (
               <article className={`${styles.card} ${styles.eventCard}`} key={id} data-hover-card>
                 <div className={styles.eventRow}>
                   <span className={styles.highlightTag}>{badge}</span>
-                  {item.date && <span className={styles.highlightTag}>
-                    <Icon name="calendar" />
-                    <time dateTime={item.date} dir="ltr">{item.date}</time>
-                  </span>}
+                  {item.date && (
+                    <span className={styles.highlightTag}>
+                      <Icon name="calendar" />
+                      <time dateTime={item.date} dir="ltr">{item.date}</time>
+                    </span>
+                  )}
                 </div>
-                <h4><a href={item.href || newsHref(item.id)}>{item.title}</a></h4>
+                <h4><Link href={href}>{item.title}</Link></h4>
                 <div className={styles.eventFooter}>
                   <div className={styles.eventMeta}>
                     <span><Icon name="pin" />{events.location}</span>
                     <span><Icon name="landmark" />{events.organization}</span>
                   </div>
-                  <a className={styles.highlightLink} href={item.href || newsHref(item.id)}>
-                    {events.detailsLabel}<Icon name="arrowLeft" />
-                  </a>
+                  <Link className={styles.highlightLink} href={href}>
+                    {dict.mediaCenter.eventDetails}
+                    <span className="dir-icon" aria-hidden="true"><Icon name="arrowLeft" /></span>
+                  </Link>
                 </div>
               </article>
             );
@@ -56,30 +74,35 @@ export function MediaHighlights({ standalone = false }: { standalone?: boolean }
         <header className={styles.highlightHeader} data-motion="reveal">
           <div className={styles.highlightHeading}>
             <Icon name="trend" />
-            <h3 id="media-reports-title">{reports.title}</h3>
+            <h3 id="media-reports-title">{dict.mediaCenter.reportsTitle}</h3>
           </div>
-          <a className={styles.highlightLink} href={reports.link.href}>{reports.link.label}<Icon name="arrowLeft" /></a>
+          <Link className={styles.highlightLink} href={localizePath(locale, reports.link.href)}>
+            {dict.mediaCenter.viewMore}
+            <span className="dir-icon" aria-hidden="true"><Icon name="arrowLeft" /></span>
+          </Link>
         </header>
         <div className={styles.highlightGrid} data-motion="grid" data-motion-from="left">
           {reports.items.map(({ id, badge, icon, extraIcon }) => {
             const project = workContent.projects.items.find((entry) => entry.id === id);
             if (!project) return null;
+            const t = dict.work.projects[project.id];
+            const projectTitle = t?.title ?? project.title;
             return (
-              <ReportFlipCard key={id} label={`${reports.flipLabel}، ${project.title}`}>
+              <ReportFlipCard key={id} label={`${reports.flipLabel}, ${projectTitle}`}>
                 <div className={styles.reportTop}>
                   <div className={styles.reportTitle}>
                     <span className={styles.highlightIcon}><Icon name={icon} /></span>
-                    <h4>{project.href ? <a href={project.href}>{project.title}</a> : project.title}</h4>
+                    <h4>{project.href ? <Link href={localizePath(locale, project.href)}>{projectTitle}</Link> : projectTitle}</h4>
                   </div>
                   <span className={styles.highlightTag}>{badge}</span>
                 </div>
                 <div className={styles.reportMetric}>
                   <bdi dir="ltr">{project.beneficiaryCount.toLocaleString("en-US")}</bdi>
-                  <span>{project.beneficiaryLabel}</span>
+                  <span>{t?.beneficiaryLabel ?? project.beneficiaryLabel}</span>
                 </div>
                 {project.progress !== null && (
                   <label className={styles.reportProgress}>
-                    {reports.progressLabel}
+                    {dict.mediaCenter.progressLabel}
                     <progress value={project.progress} max={100} />
                   </label>
                 )}
@@ -96,7 +119,7 @@ export function MediaHighlights({ standalone = false }: { standalone?: boolean }
       </section>
 
       <section aria-labelledby="media-gallery-title" id="media-gallery">
-        <h3 id="media-gallery-title" data-motion="reveal">{highlights.gallery.title}</h3>
+        <h3 id="media-gallery-title" data-motion="reveal">{dict.mediaCenter.multimediaTitle}</h3>
         <div className={styles.highlightGrid} data-motion="grid" data-motion-from="bottom">
           {gallery.map((item) => (
             <figure className={styles.card} key={item.id} data-hover-card>
