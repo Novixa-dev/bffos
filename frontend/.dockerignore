@@ -1,0 +1,21 @@
+# Dependencies & build output
+node_modules
+.next
+out
+build
+coverage
+
+# Git & editor files
+.git
+.gitignore
+.vscode
+.idea
+.DS_Store
+
+# Logs & env files
+*.log
+.env*
+.pnpm-debug.log*
+*.tsbuildinfo
+next-env.d.ts
+README.md
